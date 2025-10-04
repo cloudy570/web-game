@@ -22,6 +22,8 @@ const gameReducer = (state, action) => {
       return { ...state, messages: [] };
     case 'SET_RESTART_VOTE':
       return { ...state, restartVote: action.payload };
+    case 'SET_IS_LEADER':
+      return { ...state, isLeader: action.payload };
     default:
       return state;
   }
@@ -34,7 +36,8 @@ const initialState = {
   currentScreen: 'join',
   isLoading: false,
   messages: [],
-  restartVote: null
+  restartVote: null,
+  isLeader: false
 };
 
 export const GameProvider = ({ children }) => {
@@ -68,6 +71,7 @@ export const GameProvider = ({ children }) => {
       console.log('✅ Received joinedGame event:', data);
       console.log('🎯 Transitioning to lobby screen...');
       dispatch({ type: 'SET_PLAYER_ID', payload: data.playerId });
+      dispatch({ type: 'SET_IS_LEADER', payload: data.isLeader || false });
       dispatch({ type: 'SET_CURRENT_SCREEN', payload: 'lobby' });
       dispatch({ type: 'SET_LOADING', payload: false });
     });
@@ -78,27 +82,34 @@ export const GameProvider = ({ children }) => {
     });
 
     socket.on('playerJoined', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `${data.name} joined the game`, type: 'info' } });
+      // Removed join messages for clean gameplay
     });
 
     socket.on('playerLeft', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `${data.name} left the game`, type: 'info' } });
+      // Removed leave messages for clean gameplay
     });
 
     socket.on('gameCountdown', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: data.message, type: 'countdown' } });
+      // Removed countdown popups for clean gameplay
     });
 
     socket.on('gameStarted', () => {
       dispatch({ type: 'SET_CURRENT_SCREEN', payload: 'game' });
     });
 
+    socket.on('playAgainStarted', () => {
+      dispatch({ type: 'SET_CURRENT_SCREEN', payload: 'game' });
+    });
+
     socket.on('gameState', (data) => {
       dispatch({ type: 'SET_GAME_STATE', payload: data });
+      if (data.leaderId && state.playerId) {
+        dispatch({ type: 'SET_IS_LEADER', payload: data.leaderId === state.playerId });
+      }
     });
 
     socket.on('playerDied', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `${data.name} died!`, type: 'info' } });
+      // Removed death messages
     });
 
     socket.on('gameEnd', (data) => {
@@ -107,15 +118,15 @@ export const GameProvider = ({ children }) => {
     });
 
     socket.on('gamePaused', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `${data.playerName} paused the game`, type: 'info' } });
+      // Removed pause messages
     });
 
     socket.on('gameResumed', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `${data.playerName} resumed the game`, type: 'info' } });
+      // Removed resume messages
     });
 
     socket.on('playerQuit', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `${data.playerName} quit the game`, type: 'info' } });
+      // Removed quit messages
     });
 
     socket.on('gameReset', () => {
@@ -132,7 +143,7 @@ export const GameProvider = ({ children }) => {
     });
 
     socket.on('gameMessage', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: data.message, type: data.type || 'info' } });
+      // Removed generic game messages
     });
 
     return () => {

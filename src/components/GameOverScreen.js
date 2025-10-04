@@ -32,10 +32,11 @@ const GameOverScreen = () => {
         
         <div className="game-over-controls">
           <button 
-            className="play-again-button"
-            onClick={actions.playAgain}
+            className={`play-again-button ${!state.isLeader ? 'disabled' : ''}`}
+            onClick={state.isLeader ? actions.playAgain : undefined}
+            disabled={!state.isLeader}
           >
-            Play Again
+            {state.isLeader ? 'Play Again' : 'Waiting for Leader...'}
           </button>
           <button 
             className="back-to-lobby-button"

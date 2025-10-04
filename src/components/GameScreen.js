@@ -134,14 +134,7 @@ const GameScreen = () => {
         />
       )}
 
-      {/* Game Messages */}
-      <div className="game-messages">
-        {state.messages.map((message, index) => (
-          <div key={index} className={`game-message ${message.type}`}>
-            {message.text}
-          </div>
-        ))}
-      </div>
+      {/* Game Messages - Removed for clean gameplay */}
 
       {/* Restart Vote Dialog */}
       {state.restartVote && (

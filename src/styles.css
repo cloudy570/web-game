@@ -203,6 +203,20 @@ body {
     background: linear-gradient(45deg, #e8f8f5, #d1f2eb);
 }
 
+.player-item.leader {
+    border: 3px solid #ffd700 !important;
+    background: linear-gradient(45deg, #fff9c4, #fff59d) !important;
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.3) !important;
+    transform: scale(1.02) !important;
+    position: relative;
+    z-index: 1;
+}
+
+.leader-badge {
+    margin-left: 8px;
+    font-size: 1.2em;
+}
+
 .player-item .player-name {
     font-weight: bold;
     font-size: 1.1em;
@@ -300,6 +314,12 @@ body {
     font-size: 1.2em;
     font-weight: bold;
     color: #4ecdc4;
+    transition: color 0.3s ease;
+}
+
+.timer.timer-warning {
+    color: #e74c3c;
+    animation: pulse 1s infinite;
 }
 
 .menu-button {
@@ -380,6 +400,9 @@ body {
     background: #34495e;
     border-radius: 2px;
     transition: all 0.1s ease;
+    will-change: transform, opacity, box-shadow;
+    position: relative;
+    overflow: hidden;
 }
 
 .cell.snake {
@@ -387,15 +410,20 @@ body {
     box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.3);
 }
 
+.cell.snake-head {
+    border-radius: 50%;
+    position: relative;
+}
+
 .cell.food {
     background: #e74c3c;
     border-radius: 50%;
-    animation: pulse 1s infinite;
+    position: relative;
 }
 
 .cell.powerup {
     border-radius: 50%;
-    animation: rotate 2s linear infinite;
+    position: relative;
 }
 
 .cell.powerup.speed {
@@ -422,6 +450,97 @@ body {
 @keyframes rotate {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
+}
+
+/* Smooth elements for 60 FPS animations */
+.smooth-snake {
+    will-change: transform, opacity, box-shadow;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+}
+
+.smooth-food {
+    will-change: transform, opacity, box-shadow;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+}
+
+.smooth-powerup {
+    will-change: transform, opacity, box-shadow;
+    backface-visibility: hidden;
+    transform: translateZ(0);
+}
+
+/* 60 FPS smooth animations */
+@keyframes snakeGlow {
+    0%, 100% { 
+        box-shadow: 0 0 15px currentColor, 0 0 25px currentColor;
+        transform: scale(1) translateZ(0);
+    }
+    50% { 
+        box-shadow: 0 0 20px currentColor, 0 0 35px currentColor;
+        transform: scale(1.05) translateZ(0);
+    }
+}
+
+@keyframes snakeBody {
+    0%, 100% { 
+        opacity: 0.8;
+        transform: scale(1) translateZ(0);
+    }
+    50% { 
+        opacity: 0.9;
+        transform: scale(1.02) translateZ(0);
+    }
+}
+
+@keyframes foodPulse {
+    0%, 100% { 
+        transform: scale(1) translateZ(0);
+        box-shadow: 0 0 5px #e74c3c;
+    }
+    50% { 
+        transform: scale(1.1) translateZ(0);
+        box-shadow: 0 0 15px #e74c3c;
+    }
+}
+
+@keyframes powerupRotate {
+    0% { 
+        transform: rotate(0deg) scale(1) translateZ(0);
+        box-shadow: 0 0 5px currentColor;
+    }
+    50% { 
+        transform: rotate(180deg) scale(1.1) translateZ(0);
+        box-shadow: 0 0 15px currentColor;
+    }
+    100% { 
+        transform: rotate(360deg) scale(1) translateZ(0);
+        box-shadow: 0 0 5px currentColor;
+    }
+}
+
+/* Bounce effect for wall collisions */
+@keyframes wallBounce {
+    0% { 
+        transform: scale(1) translateZ(0);
+    }
+    25% { 
+        transform: scale(1.2) translateZ(0);
+    }
+    50% { 
+        transform: scale(0.9) translateZ(0);
+    }
+    75% { 
+        transform: scale(1.1) translateZ(0);
+    }
+    100% { 
+        transform: scale(1) translateZ(0);
+    }
+}
+
+.snake-head-bounce {
+    animation: snakeGlow 2s ease-in-out infinite, wallBounce 0.3s ease-out;
 }
 
 /* Game Menu */
@@ -498,6 +617,13 @@ body {
     color: #2c3e50;
     font-size: 1.5em;
     animation: pulse 1s infinite;
+}
+
+.game-message.bounce {
+    background: rgba(241, 196, 15, 0.9);
+    color: #2c3e50;
+    font-size: 1.1em;
+    animation: wallBounce 0.5s ease-out;
 }
 
 @keyframes fadeInOut {
@@ -582,9 +708,18 @@ body {
     transition: all 0.3s ease;
 }
 
-.play-again-button:hover {
+.play-again-button:hover:not(:disabled) {
     transform: translateY(-2px);
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+}
+
+.play-again-button:disabled,
+.play-again-button.disabled {
+    background: #ccc;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+    opacity: 0.6;
 }
 
 .back-to-lobby-button {

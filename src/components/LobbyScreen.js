@@ -4,7 +4,7 @@ import { useGame } from '../context/GameContext';
 const LobbyScreen = () => {
   const { state, actions } = useGame();
 
-  const canStartGame = state.gameState?.players?.length >= 2;
+  const canStartGame = state.gameState?.players?.length >= 2 && state.isLeader;
 
   return (
     <div className="screen active">
@@ -13,9 +13,14 @@ const LobbyScreen = () => {
         
         <div className="player-list">
           {state.gameState?.players?.map((player, index) => (
-            <div key={index} className="player-item">
-              <div className="player-name">{player.name}</div>
-              <div className="player-status">Ready to play</div>
+            <div key={index} className={`player-item ${player.isLeader ? 'leader' : ''}`}>
+              <div className="player-name">
+                {player.name}
+                {player.isLeader && <span className="leader-badge">👑</span>}
+              </div>
+              <div className="player-status">
+                {player.isLeader ? 'Game Leader' : 'Ready to play'}
+              </div>
             </div>
           ))}
         </div>
@@ -26,7 +31,7 @@ const LobbyScreen = () => {
             onClick={actions.startGame}
             disabled={!canStartGame}
           >
-            Start Game
+            {state.isLeader ? 'Start Game' : 'Waiting for Leader...'}
           </button>
           <button 
             className="leave-button"

@@ -23,18 +23,22 @@ let gameState = {
   gameStatus: 'waiting', // waiting, playing, paused, finished
   gameTimer: 0,
   maxPlayers: 4,
-  gameDuration: 300, // 5 minutes in seconds
+  gameDuration: 300, // 5 minutes in seconds (countdown from this value)
   boardSize: { width: 40, height: 30 },
   food: [],
   powerUps: [],
   gameInterval: null,
-  restartVotes: new Map() // Track restart votes
+  restartVotes: new Map(), // Track restart votes
+  leaderId: null, // Track the game leader
+  pendingEnd: false // Prevent multiple end triggers and allow delayed finish
 };
 
 // Game constants
-const GAME_SPEED = 300; // milliseconds between moves (slower for better gameplay)
+const GAME_SPEED = 100; // milliseconds between moves (optimized for 60 FPS)
 const FOOD_COUNT = 20;
 const POWERUP_COUNT = 3;
+let lastTimerUpdate = 0; // Track when timer was last updated
+let lastStateUpdate = 0; // Track when game state was last sent to clients
 
 // Initialize game board
 function initializeGameBoard() {
@@ -104,7 +108,7 @@ function getRandomPosition() {
 
 function createPlayer(playerId, name) {
   const position = getRandomPosition();
-  const colors = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4'];
+  const colors = ['#e74c3c', '#9b59b6', '#3498db', '#2ecc71'];
   const color = colors[gameState.players.size % colors.length];
   
   return {
@@ -131,36 +135,57 @@ function movePlayer(playerId) {
   
   // Move snake head
   const head = { ...player.snake[0] };
+  const originalX = head.x;
+  const originalY = head.y;
   head.x += player.direction.x;
   head.y += player.direction.y;
   
-  console.log(`🐍 Player ${player.name} moving from (${player.snake[0].x}, ${player.snake[0].y}) to (${head.x}, ${head.y})`);
+  // Movement debug log removed for performance
   
-  // Check wall collision
+  // Check wall collision - perform bounce
   if (head.x < 0 || head.x >= gameState.boardSize.width || 
       head.y < 0 || head.y >= gameState.boardSize.height) {
-    console.log(`💥 Player ${player.name} hit wall at (${head.x}, ${head.y})`);
-    killPlayer(playerId);
-    return;
-  }
-  
-  // Check self collision
-  if (!player.invincible) {
-    for (let segment of player.snake) {
-      if (head.x === segment.x && head.y === segment.y) {
-        killPlayer(playerId);
-        return;
-      }
+    // Bounce logic - reverse direction and move back one step
+    if (head.x < 0) {
+      head.x = 0;
+      player.direction.x = 1;
+      player.nextDirection.x = 1;
+    } else if (head.x >= gameState.boardSize.width) {
+      head.x = gameState.boardSize.width - 1;
+      player.direction.x = -1;
+      player.nextDirection.x = -1;
+    }
+    
+    if (head.y < 0) {
+      head.y = 0;
+      player.direction.y = 1;
+      player.nextDirection.y = 1;
+    } else if (head.y >= gameState.boardSize.height) {
+      head.y = gameState.boardSize.height - 1;
+      player.direction.y = -1;
+      player.nextDirection.y = -1;
     }
   }
   
-  // Check collision with other players
+  // Self collision removed for more casual gameplay
+  // Players can now pass through their own body without dying
+  
+  // Check collision with other players - trigger delayed game end (300ms)
   if (!player.invincible) {
     for (let [otherId, otherPlayer] of gameState.players) {
       if (otherId !== playerId && otherPlayer.alive) {
         for (let segment of otherPlayer.snake) {
           if (head.x === segment.x && head.y === segment.y) {
-            killPlayer(playerId);
+            if (!gameState.pendingEnd) {
+              gameState.pendingEnd = true;
+              gameState.gameStatus = 'finished';
+              
+              // Delayed winner announcement
+              setTimeout(() => {
+                const winner = determineWinner();
+                io.emit('gameEnd', { winner });
+              }, 300);
+            }
             return;
           }
         }
@@ -226,23 +251,36 @@ function killPlayer(playerId) {
   }
 }
 
+function determineWinner() {
+  const alivePlayers = Array.from(gameState.players.values()).filter(p => p.alive);
+  
+  if (alivePlayers.length === 1) {
+    return alivePlayers[0];
+  }
+  
+  // Find player with highest score
+  let winner = null;
+  let highestScore = -1;
+  gameState.players.forEach(player => {
+    if (player.score > highestScore) {
+      highestScore = player.score;
+      winner = player;
+    }
+  });
+  
+  return winner;
+}
+
 function checkGameEnd() {
+  if (gameState.pendingEnd) return false;
+  
   const alivePlayers = Array.from(gameState.players.values()).filter(p => p.alive);
   console.log(`👥 Alive players: ${alivePlayers.length}/${gameState.players.size}`);
   
-  if (alivePlayers.length <= 1) {
-    console.log('🏁 Game ended: Not enough alive players');
+  if (alivePlayers.length <= 1 || gameState.gameTimer <= 0) {
+    gameState.pendingEnd = true;
     gameState.gameStatus = 'finished';
-    const winner = alivePlayers.length === 1 ? alivePlayers[0] : null;
-    io.emit('gameEnd', { winner });
-    return true;
-  }
-  
-  if (gameState.gameTimer >= gameState.gameDuration) {
-    console.log('🏁 Game ended: Time limit reached');
-    gameState.gameStatus = 'finished';
-    const winner = Array.from(gameState.players.values())
-      .sort((a, b) => b.score - a.score)[0];
+    const winner = determineWinner();
     io.emit('gameEnd', { winner });
     return true;
   }
@@ -251,13 +289,20 @@ function checkGameEnd() {
 }
 
 function gameLoop() {
-  if (gameState.gameStatus !== 'playing') return;
+  if (gameState.gameStatus !== 'playing' || gameState.pendingEnd) return;
   
-  console.log(`🎯 Game loop tick ${gameState.gameTimer + 1}`);
+  const now = Date.now();
   
   // Move all players
   for (let [playerId] of gameState.players) {
     movePlayer(playerId);
+  }
+  
+  // Update timer only once per second (not every game loop)
+  if (now - lastTimerUpdate >= 1000) {
+    gameState.gameTimer--;
+    lastTimerUpdate = now;
+    console.log(`⏰ Timer: ${gameState.gameTimer} seconds remaining`);
   }
   
   // Check game end conditions
@@ -266,17 +311,18 @@ function gameLoop() {
     return;
   }
   
-  // Update timer
-  gameState.gameTimer++;
-  
-  // Send game state to all clients
-  io.emit('gameState', {
-    players: Array.from(gameState.players.values()),
-    food: gameState.food,
-    powerUps: gameState.powerUps,
-    gameTimer: gameState.gameTimer,
-    gameStatus: gameState.gameStatus
-  });
+  // Send game state to clients at ~60 FPS (every ~16ms) for lowest latency
+  if (now - lastStateUpdate >= 16) {
+    io.emit('gameState', {
+      players: Array.from(gameState.players.values()),
+      food: gameState.food,
+      powerUps: gameState.powerUps,
+      gameTimer: gameState.gameTimer,
+      gameStatus: gameState.gameStatus,
+      leaderId: gameState.leaderId
+    });
+    lastStateUpdate = now;
+  }
 }
 
 // Socket.io connection handling
@@ -317,14 +363,22 @@ io.on('connection', (socket) => {
     const player = createPlayer(socket.id, name);
     gameState.players.set(socket.id, player);
     
+    // Assign first player as leader
+    if (gameState.players.size === 1) {
+      gameState.leaderId = socket.id;
+      player.isLeader = true;
+      console.log('👑 Assigned', name, 'as game leader');
+    }
+    
     console.log('📤 Sending joinedGame event to player');
-    socket.emit('joinedGame', { playerId: socket.id, player });
+    socket.emit('joinedGame', { playerId: socket.id, player, isLeader: player.isLeader || false });
     
     console.log('📤 Broadcasting playerJoined event');
     io.emit('playerJoined', { 
       playerId: socket.id, 
       name: player.name,
-      playerCount: gameState.players.size 
+      playerCount: gameState.players.size,
+      isLeader: player.isLeader || false
     });
     
     // Send current game state to all players
@@ -335,11 +389,17 @@ io.on('connection', (socket) => {
       powerUps: gameState.powerUps || [],
       gameTimer: gameState.gameTimer,
       gameStatus: gameState.gameStatus,
-      boardSize: gameState.boardSize
+      boardSize: gameState.boardSize,
+      leaderId: gameState.leaderId
     });
   });
   
   socket.on('startGame', () => {
+    // Only leader can start the game
+    if (socket.id !== gameState.leaderId) {
+      socket.emit('startError', { message: 'Only the game leader can start the game' });
+      return;
+    }
     if (gameState.players.size < 2) {
       socket.emit('startError', { message: 'Need at least 2 players to start' });
       return;
@@ -347,7 +407,10 @@ io.on('connection', (socket) => {
     
     if (gameState.gameStatus === 'waiting') {
       gameState.gameStatus = 'playing';
-      gameState.gameTimer = 0;
+      gameState.gameTimer = gameState.gameDuration; // Start countdown from 5 minutes
+      lastTimerUpdate = Date.now(); // Initialize timer tracking
+      lastStateUpdate = Date.now(); // Initialize state update tracking
+      gameState.pendingEnd = false;
       initializeGameBoard();
       
       // Reset all players to alive state
@@ -416,7 +479,8 @@ io.on('connection', (socket) => {
         clearInterval(gameState.gameInterval);
         gameState.gameInterval = null;
       }
-      io.emit('gamePaused', { playerName: gameState.players.get(socket.id)?.name });
+      // Removed popup message emission for clean gameplay
+      // io.emit('gamePaused', { playerName: gameState.players.get(socket.id)?.name });
     }
   });
   
@@ -432,16 +496,28 @@ io.on('connection', (socket) => {
         }
         gameLoop();
       }, GAME_SPEED);
-      io.emit('gameResumed', { playerName: gameState.players.get(socket.id)?.name });
+      // Removed popup message emission for clean gameplay
+      // io.emit('gameResumed', { playerName: gameState.players.get(socket.id)?.name });
     }
   });
   
   socket.on('quitGame', () => {
     const player = gameState.players.get(socket.id);
     if (player) {
-      io.emit('playerQuit', { playerName: player.name });
+      // Removed popup message emission for clean gameplay
+      // io.emit('playerQuit', { playerName: player.name });
       gameState.players.delete(socket.id);
       
+      // If leader disconnected, assign new leader
+      if (socket.id === gameState.leaderId && gameState.players.size > 0) {
+        const newLeaderId = gameState.players.keys().next().value;
+        const newLeader = gameState.players.get(newLeaderId);
+        gameState.leaderId = newLeaderId;
+        newLeader.isLeader = true;
+        console.log('👑 Reassigned', newLeader.name, 'as new game leader');
+        io.emit('leaderChanged', { newLeaderId, newLeaderName: newLeader.name });
+      }
+
       if (gameState.players.size === 0) {
         gameState.gameStatus = 'waiting';
         gameState.gameTimer = 0;
@@ -481,6 +557,70 @@ io.on('connection', (socket) => {
     io.emit('restartVoteCancelled');
   });
 
+  // Leader-only: start a fresh game after game over
+  socket.on('playAgain', () => {
+    console.log('🎮 Received playAgain request from:', socket.id);
+    console.log('🎮 Current game status:', gameState.gameStatus);
+    console.log('🎮 Current leader ID:', gameState.leaderId);
+    console.log('🎮 Requesting player ID:', socket.id);
+    
+    // Only leader can start a new game
+    if (socket.id !== gameState.leaderId) {
+      console.log('❌ Non-leader tried to play again');
+      socket.emit('startError', { message: 'Only the game leader can start a new game' });
+      return;
+    }
+    
+    if (gameState.gameStatus === 'finished') {
+      console.log('✅ Starting new game from finished state');
+      // Reset game state for new game
+      gameState.gameStatus = 'playing';
+      gameState.gameTimer = gameState.gameDuration; // Start countdown from 5 minutes
+      lastTimerUpdate = Date.now(); // Initialize timer tracking
+      lastStateUpdate = Date.now(); // Initialize state update tracking
+      gameState.food = [];
+      gameState.powerUps = [];
+      gameState.restartVotes.clear();
+      gameState.pendingEnd = false;
+      
+      if (gameState.gameInterval) {
+        clearInterval(gameState.gameInterval);
+        gameState.gameInterval = null;
+      }
+      
+      // Initialize new game board
+      initializeGameBoard();
+      
+      // Reset all players with new positions
+      for (let [playerId, player] of gameState.players) {
+        player.alive = true;
+        player.score = 0;
+        player.invincible = false;
+        player.invincibleUntil = 0;
+        // Give players new random positions
+        const position = getRandomPosition();
+        player.snake = [{ x: position.x, y: position.y }];
+        player.direction = { x: 1, y: 0 };
+        player.nextDirection = { x: 1, y: 0 };
+        console.log(`📍 Player ${player.name} respawned at (${position.x}, ${position.y})`);
+      }
+      
+      // Start new game immediately
+      io.emit('playAgainStarted');
+      io.emit('gameStarted');
+      
+      // Start game loop
+      gameState.gameInterval = setInterval(() => {
+        if (gameState.gameStatus !== 'playing') {
+          clearInterval(gameState.gameInterval);
+          gameState.gameInterval = null;
+          return;
+        }
+        gameLoop();
+      }, GAME_SPEED);
+    }
+  });
+
   function performGameRestart() {
     // Reset game state for new game
     gameState.gameStatus = 'waiting';
@@ -512,12 +652,24 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     const player = gameState.players.get(socket.id);
     if (player) {
-      io.emit('playerLeft', { playerName: player.name });
+      // Removed popup message emission for clean gameplay
+      // io.emit('playerLeft', { playerName: player.name });
       gameState.players.delete(socket.id);
       
+      // If leader disconnected, assign new leader
+      if (socket.id === gameState.leaderId && gameState.players.size > 0) {
+        const newLeaderId = gameState.players.keys().next().value;
+        const newLeader = gameState.players.get(newLeaderId);
+        gameState.leaderId = newLeaderId;
+        newLeader.isLeader = true;
+        console.log('👑 Reassigned', newLeader.name, 'as new game leader');
+        io.emit('leaderChanged', { newLeaderId, newLeaderName: newLeader.name });
+      }
+
       if (gameState.players.size === 0) {
         gameState.gameStatus = 'waiting';
         gameState.gameTimer = 0;
+        gameState.leaderId = null;
       }
     }
     console.log('Player disconnected:', socket.id);
