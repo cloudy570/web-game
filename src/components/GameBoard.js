@@ -96,7 +96,7 @@ const GameBoard = ({ gameState }) => {
         el.style.height = `${cellH}px`;
         el.style.willChange = 'transform';
         el.style.transition = 'none';
-        el.style.zIndex = '10';
+        el.style.zIndex = '100';
         segmentsLayer.appendChild(el);
         segList.push(el);
       }
@@ -145,7 +145,7 @@ const GameBoard = ({ gameState }) => {
       el.style.boxShadow = 'none';
       el.style.animation = 'none';
       el.style.transform = `translate(${food.x * cellW}px, ${food.y * cellH}px)`;
-      el.style.zIndex = '5';
+      el.style.zIndex = '50';
       foodLayer.appendChild(el);
     });
 
@@ -163,7 +163,7 @@ const GameBoard = ({ gameState }) => {
       el.style.boxShadow = 'none';
       el.style.animation = 'none';
       el.style.transform = `translate(${powerUp.x * cellW}px, ${powerUp.y * cellH}px)`;
-      el.style.zIndex = '6';
+      el.style.zIndex = '60';
       powerUpLayer.appendChild(el);
     });
   }, [gameState, boardDimensions]);

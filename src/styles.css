@@ -876,6 +876,38 @@ body {
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
 }
 
+/* FPS Counter */
+.fps-counter {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 8px 12px;
+    border-radius: 5px;
+    font-family: 'Courier New', monospace;
+    font-size: 14px;
+    font-weight: bold;
+    z-index: 9999;
+    border: 2px solid;
+    transition: all 0.3s ease;
+}
+
+.fps-counter.fps-good {
+    color: #4ecdc4;
+    border-color: #4ecdc4;
+}
+
+.fps-counter.fps-warning {
+    color: #f39c12;
+    border-color: #f39c12;
+}
+
+.fps-counter.fps-critical {
+    color: #e74c3c;
+    border-color: #e74c3c;
+    animation: pulse 0.5s infinite;
+}
+
 /* Utility Classes */
 .hidden {
     display: none !important;

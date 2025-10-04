@@ -4,6 +4,7 @@ import LobbyScreen from './components/LobbyScreen';
 import GameScreen from './components/GameScreen';
 import GameOverScreen from './components/GameOverScreen';
 import LoadingScreen from './components/LoadingScreen';
+import FPSCounter from './components/FPSCounter';
 import { GameProvider, useGame } from './context/GameContext';
 
 function AppContent() {
@@ -35,6 +36,7 @@ function AppContent() {
 function App() {
   return (
     <GameProvider>
+        <FPSCounter />
       <AppContent />
     </GameProvider>
   );
