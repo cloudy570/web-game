@@ -378,9 +378,9 @@ body {
 /* Game Board */
 .game-board {
     position: absolute;
-    top: 50%;
+    top: 120px; /* Start below UI bar (UI height ~100px) */
     left: 50%;
-    transform: translate(-50%, -50%);
+    transform: translateX(-50%);
     background: #2c3e50;
     border: 3px solid #34495e;
     border-radius: 10px;
@@ -391,10 +391,9 @@ body {
     gap: 1px;
     padding: 5px;
     width: min(80vw, 80vh * 1.33); /* Responsive sizing */
-    height: min(60vh, 80vw * 0.75);
-    max-width: 800px;
-    max-height: 600px;
-    margin-top: 100px; /* Push board to avoid UI overlap */
+    height: calc(100vh - 140px); /* Full height minus UI bar and margin */
+    max-width: 1000px;
+    max-height: 750px;
 }
 
 .cell {
@@ -772,8 +771,9 @@ body {
     }
     
     .game-board {
+        top: 110px; /* Adjust for smaller UI on mobile */
         width: 95vw;
-        height: 70vh;
+        height: calc(100vh - 130px); /* Adjust height for smaller screens */
         max-width: none;
         max-height: none;
         margin-top: 80px; /* Adjust smaller screens */
@@ -791,18 +791,19 @@ body {
 
 @media (min-width: 1200px) {
     .game-board {
+        top: 120px; /* Maintain spacing on larger screens */
         width: 900px;
-        height: 675px;
+        height: calc(100vh - 140px);
         max-width: 900px;
         max-height: 675px;
-        margin-top: 110px; /* Maintain spacing on larger screens */
     }
 }
 
 @media (min-width: 1600px) {
     .game-board {
+        top: 120px; /* Maintain spacing on larger screens */
         width: 1000px;
-        height: 750px;
+        height: calc(100vh - 140px);
         max-width: 1000px;
         max-height: 750px;
         margin-top: 120px; /* Maintain spacing on larger screens */
