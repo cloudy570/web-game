@@ -169,24 +169,27 @@ function movePlayer(playerId) {
   
   // Self collision removed for more casual gameplay
   // Players can now pass through their own body without dying
-  
-  // Check collision with other players - trigger delayed game end (300ms)
+
+  // Check collision with other players - kill colliding player(s), don't end game yet
   if (!player.invincible) {
     for (let [otherId, otherPlayer] of gameState.players) {
       if (otherId !== playerId && otherPlayer.alive) {
-        for (let segment of otherPlayer.snake) {
+        // Check head-on collision (both heads at same position)
+        const otherHead = otherPlayer.snake[0];
+        if (head.x === otherHead.x && head.y === otherHead.y) {
+          console.log(`💥 Head-on collision: ${player.name} vs ${otherPlayer.name} - both die`);
+          killPlayer(playerId);
+          killPlayer(otherId);
+          return; // Stop processing this player's move
+        }
+
+        // Check collision with other player's body (skip head since we checked that above)
+        for (let i = 1; i < otherPlayer.snake.length; i++) {
+          const segment = otherPlayer.snake[i];
           if (head.x === segment.x && head.y === segment.y) {
-            if (!gameState.pendingEnd) {
-              gameState.pendingEnd = true;
-              gameState.gameStatus = 'finished';
-              
-              // Delayed winner announcement
-              setTimeout(() => {
-                const winner = determineWinner();
-                io.emit('gameEnd', { winner });
-              }, 300);
-            }
-            return;
+            console.log(`💥 ${player.name} collided with ${otherPlayer.name}'s body - ${player.name} dies`);
+            killPlayer(playerId);
+            return; // Stop processing this player's move
           }
         }
       }
@@ -479,8 +482,8 @@ io.on('connection', (socket) => {
         clearInterval(gameState.gameInterval);
         gameState.gameInterval = null;
       }
-      // Removed popup message emission for clean gameplay
-      // io.emit('gamePaused', { playerName: gameState.players.get(socket.id)?.name });
+      const playerName = gameState.players.get(socket.id)?.name;
+      io.emit('gamePaused', { playerName });
     }
   });
   
@@ -496,16 +499,15 @@ io.on('connection', (socket) => {
         }
         gameLoop();
       }, GAME_SPEED);
-      // Removed popup message emission for clean gameplay
-      // io.emit('gameResumed', { playerName: gameState.players.get(socket.id)?.name });
+      const playerName = gameState.players.get(socket.id)?.name;
+      io.emit('gameResumed', { playerName });
     }
   });
   
   socket.on('quitGame', () => {
     const player = gameState.players.get(socket.id);
     if (player) {
-      // Removed popup message emission for clean gameplay
-      // io.emit('playerQuit', { playerName: player.name });
+      io.emit('playerQuit', { playerName: player.name });
       gameState.players.delete(socket.id);
       
       // If leader disconnected, assign new leader
@@ -532,11 +534,14 @@ io.on('connection', (socket) => {
   socket.on('requestRestart', () => {
     const player = gameState.players.get(socket.id);
     if (!player) return;
-    
+
     // Add vote for restart
     gameState.restartVotes.set(socket.id, true);
-    
-    const votesNeeded = Math.ceil(gameState.players.size / 2); // Majority vote
+
+    // Fix: With 2 players require both votes (2/2), with 3+ require majority
+    const votesNeeded = gameState.players.size === 2
+      ? 2
+      : Math.ceil(gameState.players.size / 2);
     const currentVotes = gameState.restartVotes.size;
     
     io.emit('restartVoteUpdate', {
@@ -652,8 +657,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     const player = gameState.players.get(socket.id);
     if (player) {
-      // Removed popup message emission for clean gameplay
-      // io.emit('playerLeft', { playerName: player.name });
+      io.emit('playerLeft', { playerName: player.name });
       gameState.players.delete(socket.id);
       
       // If leader disconnected, assign new leader

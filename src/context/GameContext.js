@@ -86,7 +86,10 @@ export const GameProvider = ({ children }) => {
     });
 
     socket.on('playerLeft', (data) => {
-      // Removed leave messages for clean gameplay
+      dispatch({ type: 'ADD_MESSAGE', payload: {
+        text: `${data.playerName} left the game`,
+        type: 'warning'
+      }});
     });
 
     socket.on('gameCountdown', (data) => {
@@ -118,15 +121,24 @@ export const GameProvider = ({ children }) => {
     });
 
     socket.on('gamePaused', (data) => {
-      // Removed pause messages
+      dispatch({ type: 'ADD_MESSAGE', payload: {
+        text: `${data.playerName} paused the game`,
+        type: 'info'
+      }});
     });
 
     socket.on('gameResumed', (data) => {
-      // Removed resume messages
+      dispatch({ type: 'ADD_MESSAGE', payload: {
+        text: `${data.playerName} resumed the game`,
+        type: 'info'
+      }});
     });
 
     socket.on('playerQuit', (data) => {
-      // Removed quit messages
+      dispatch({ type: 'ADD_MESSAGE', payload: {
+        text: `${data.playerName} quit the game`,
+        type: 'warning'
+      }});
     });
 
     socket.on('gameReset', () => {
