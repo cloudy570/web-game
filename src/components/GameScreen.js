@@ -153,8 +153,8 @@ const GameScreen = () => {
       {/* Game Messages - Display player actions */}
       {state.messages.length > 0 && (
         <div className="game-messages">
-          {state.messages.slice(-3).map((msg, index) => (
-            <div key={index} className={`game-message message-${msg.type}`}>
+          {state.messages.slice(-3).map((msg) => (
+            <div key={msg.id} className={`game-message message-${msg.type}`}>
               {msg.text}
             </div>
           ))}

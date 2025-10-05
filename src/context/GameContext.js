@@ -17,7 +17,11 @@ const gameReducer = (state, action) => {
     case 'SET_LOADING':
       return { ...state, isLoading: action.payload };
     case 'ADD_MESSAGE':
-      return { ...state, messages: [...state.messages, action.payload] };
+      // ID is added by the addMessage helper or included in payload
+      const message = action.payload.id ? action.payload : { ...action.payload, id: Date.now() + Math.random() };
+      return { ...state, messages: [...state.messages, message] };
+    case 'REMOVE_MESSAGE':
+      return { ...state, messages: state.messages.filter(msg => msg.id !== action.payload) };
     case 'CLEAR_MESSAGES':
       return { ...state, messages: [] };
     case 'SET_RESTART_VOTE':
@@ -43,10 +47,24 @@ const initialState = {
 export const GameProvider = ({ children }) => {
   const [state, dispatch] = useReducer(gameReducer, initialState);
 
+  // Helper function to add messages with auto-dismiss
+  const addMessage = (text, type, autoDismiss = true, timeout = 4000) => {
+    const messageId = Date.now() + Math.random();
+    const message = { text, type, id: messageId };
+    dispatch({ type: 'ADD_MESSAGE', payload: message });
+
+    // Auto-dismiss after timeout
+    if (autoDismiss) {
+      setTimeout(() => {
+        dispatch({ type: 'REMOVE_MESSAGE', payload: messageId });
+      }, timeout);
+    }
+  };
+
   useEffect(() => {
     console.log('Initializing socket connection...');
     console.log('Current window location:', window.location.href);
-    
+
     // Connect to the same host as the current page
     const socket = io(window.location.origin);
     dispatch({ type: 'SET_SOCKET', payload: socket });
@@ -59,12 +77,12 @@ export const GameProvider = ({ children }) => {
 
     socket.on('connect_error', (error) => {
       console.error('❌ Connection error:', error);
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Connection error: ${error.message}`, type: 'error' } });
+      addMessage(`Connection error: ${error.message}`, 'error', true, 5000);
     });
 
     socket.on('disconnect', (reason) => {
       console.log('❌ Disconnected from server. Reason:', reason);
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Connection lost. Reconnecting...`, type: 'warning' } });
+      addMessage('Connection lost. Reconnecting...', 'warning', true, 5000);
 
       // Attempt to reconnect if server disconnected us
       if (reason === 'io server disconnect') {
@@ -74,7 +92,7 @@ export const GameProvider = ({ children }) => {
 
     socket.on('reconnect', (attemptNumber) => {
       console.log('✅ Reconnected to server after', attemptNumber, 'attempts');
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Reconnected to server`, type: 'success' } });
+      addMessage('Reconnected to server', 'success', true, 3000);
     });
 
     socket.on('reconnect_attempt', (attemptNumber) => {
@@ -87,7 +105,7 @@ export const GameProvider = ({ children }) => {
 
     socket.on('reconnect_failed', () => {
       console.error('❌ Reconnection failed');
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Unable to reconnect to server`, type: 'error' } });
+      addMessage('Unable to reconnect to server', 'error', true, 5000);
     });
 
     socket.on('joinedGame', (data) => {
@@ -101,7 +119,7 @@ export const GameProvider = ({ children }) => {
 
     socket.on('joinError', (data) => {
       console.log('❌ Received joinError event:', data);
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: data.message, type: 'error' } });
+      addMessage(data.message, 'error', true, 5000);
     });
 
     socket.on('playerJoined', (data) => {
@@ -109,10 +127,7 @@ export const GameProvider = ({ children }) => {
     });
 
     socket.on('playerLeft', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: {
-        text: `${data.playerName} left the game`,
-        type: 'warning'
-      }});
+      addMessage(`${data.playerName} left the game`, 'warning', true, 4000);
     });
 
     socket.on('gameCountdown', (data) => {
@@ -144,24 +159,15 @@ export const GameProvider = ({ children }) => {
     });
 
     socket.on('gamePaused', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: {
-        text: `${data.playerName} paused the game`,
-        type: 'info'
-      }});
+      addMessage(`${data.playerName} paused the game`, 'info', false);
     });
 
     socket.on('gameResumed', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: {
-        text: `${data.playerName} resumed the game`,
-        type: 'info'
-      }});
+      addMessage(`${data.playerName} resumed the game`, 'info', false);
     });
 
     socket.on('playerQuit', (data) => {
-      dispatch({ type: 'ADD_MESSAGE', payload: {
-        text: `${data.playerName} quit the game`,
-        type: 'warning'
-      }});
+      addMessage(`${data.playerName} quit the game`, 'warning', true, 4000);
     });
 
     socket.on('gameReset', () => {
@@ -200,13 +206,13 @@ export const GameProvider = ({ children }) => {
       
       if (!state.socket) {
         console.error('❌ No socket available');
-        dispatch({ type: 'ADD_MESSAGE', payload: { text: 'No connection to server', type: 'error' } });
+        addMessage('No connection to server', 'error', true, 5000);
         return;
       }
-      
+
       if (!state.socket.connected) {
         console.error('❌ Socket not connected');
-        dispatch({ type: 'ADD_MESSAGE', payload: { text: 'Not connected to server', type: 'error' } });
+        addMessage('Not connected to server', 'error', true, 5000);
         return;
       }
       
@@ -234,6 +240,7 @@ export const GameProvider = ({ children }) => {
     },
     resumeGame: () => {
       state.socket.emit('resumeGame');
+      dispatch({ type: 'CLEAR_MESSAGES' });
     },
     quitGame: () => {
       state.socket.emit('quitGame');
