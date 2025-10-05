@@ -3,21 +3,19 @@ import { useGame } from '../context/GameContext';
 
 const JoinScreen = () => {
   const [playerName, setPlayerName] = useState('');
-  const [error, setError] = useState('');
   const { state, actions } = useGame();
 
   const handleJoin = () => {
     const name = playerName.trim();
     if (!name) {
-      setError('Please enter a name');
+      actions.addMessage('Please enter a name', 'error', true, 3000);
       return;
     }
-    if (name.length > 15) {
-      setError('Name must be 15 characters or less');
+    if (name.length > 20) {
+      actions.addMessage('Name must be 20 characters or less', 'error', true, 3000);
       return;
     }
     
-    setError('');
     actions.joinGame(name);
   };
 
@@ -40,19 +38,21 @@ const JoinScreen = () => {
             onChange={(e) => setPlayerName(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Enter your name"
-            maxLength={15}
+            maxLength={20}
           />
           <button onClick={handleJoin} disabled={state.isLoading}>
             {state.isLoading ? 'Joining...' : 'Join Game'}
           </button>
         </div>
         
-        {error && <div className="error-message">{error}</div>}
         
         {/* Connection Status */}
         <div className="connection-status">
-          <div className={`status-indicator ${state.socket?.connected ? 'connected' : 'disconnected'}`}>
-            {state.socket?.connected ? '🟢 Connected' : '🔴 Disconnected'}
+          <div className={`status-indicator ${state.connectionStatus}`}>
+            {state.connectionStatus === 'connected' && '🟢 Connected'}
+            {state.connectionStatus === 'connecting' && '🟡 Connecting...'}
+            {state.connectionStatus === 'reconnecting' && '🟠 Reconnecting...'}
+            {state.connectionStatus === 'disconnected' && '🔴 Disconnected'}
           </div>
           {state.socket?.id && (
             <div className="socket-id">Socket ID: {state.socket.id}</div>

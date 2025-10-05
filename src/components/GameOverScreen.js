@@ -10,14 +10,16 @@ const GameOverScreen = () => {
     <div className="screen active">
       <div className="game-over-container">
         <h2>
-          {winner ? `🎉 ${winner.name} Wins! 🎉` : "Game Over - Time's Up!"}
+          {winner?.isTie ? `🤝 ${winner.message}` : 
+           winner ? `🎉 ${winner.name} Wins! 🎉` : 
+           "Game Over - Time's Up!"}
         </h2>
         
         <div className="final-scores">
           {state.gameState?.players
             ?.sort((a, b) => b.score - a.score)
             .map((player, index) => (
-              <div key={index} className={`final-score-item ${index === 0 ? 'winner' : ''}`}>
+              <div key={index} className={`final-score-item ${index === 0 && !winner?.isTie ? 'winner' : ''}`}>
                 <div className="final-score-name">
                   <div 
                     className="final-score-color" 

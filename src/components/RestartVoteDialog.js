@@ -6,7 +6,7 @@ const RestartVoteDialog = ({ voteData, onVoteYes, onVoteNo }) => {
       <div className="vote-content">
         <h3>🔄 Restart Game Request</h3>
         <p><strong>{voteData.requestedBy}</strong> wants to restart the game</p>
-        <p>Votes: {voteData.currentVotes}/{voteData.votesNeeded}</p>
+        <p>Votes: {voteData.currentVotes}/{voteData.votesNeeded} (of {voteData.totalPlayers || voteData.votesNeeded * 2} players)</p>
         <p>Voters: {voteData.voters.join(', ')}</p>
         <div className="vote-buttons">
           <button className="vote-button vote-yes" onClick={onVoteYes}>

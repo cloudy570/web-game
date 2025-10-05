@@ -1,6 +1,7 @@
 import React from 'react';
 
-const GameMenu = ({ onClose, onPause, onResume, onRestart, onQuit }) => {
+const GameMenu = ({ onClose, onPause, onResume, onRestart, onQuit, onLocalPause }) => {
+
   const handlePause = () => {
     onPause();
     onClose();
@@ -21,6 +22,12 @@ const GameMenu = ({ onClose, onPause, onResume, onRestart, onQuit }) => {
     onClose();
   };
 
+
+  const handleLocalPause = () => {
+    onLocalPause();
+    onClose();
+  };
+
   return (
     <div className="game-menu">
       <div className="menu-content">
@@ -36,6 +43,9 @@ const GameMenu = ({ onClose, onPause, onResume, onRestart, onQuit }) => {
         </button>
         <button className="menu-item" onClick={handleQuit}>
           Quit Game
+        </button>
+        <button className="menu-item" onClick={handleLocalPause}>
+          Take a Break (10s)
         </button>
         <button className="menu-item menu-item-secondary" onClick={onClose}>
           Close Menu

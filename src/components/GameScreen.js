@@ -3,10 +3,13 @@ import { useGame } from '../context/GameContext';
 import GameBoard from './GameBoard';
 import GameMenu from './GameMenu';
 import RestartVoteDialog from './RestartVoteDialog';
+import FPSCounter from './FPSCounter';
+import soundManager from '../utils/soundManager';
 
 const GameScreen = () => {
   const { state, actions } = useGame();
   const [showMenu, setShowMenu] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(soundManager.enabled);
   const animationRef = useRef();
   const lastFrameTime = useRef(performance.now());
   const targetFPS = 60;
@@ -87,6 +90,15 @@ const GameScreen = () => {
     return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const handleSoundToggle = () => {
+    const newState = soundManager.toggle();
+    setSoundEnabled(newState);
+    // Only play sound if we're turning it on
+    if (newState) {
+      soundManager.playSound('menu');
+    }
+  };
+
   return (
     <div className="screen active">
       {/* Game UI */}
@@ -98,7 +110,29 @@ const GameScreen = () => {
               {formatTime(state.gameState?.gameTimer || 0)}
             </span>
           </div>
-          <div className="menu-button-container">
+          <div className="connection-status">
+            <span className={`status-indicator ${state.connectionStatus}`}>
+              {state.connectionStatus === 'connected' && '🟢'}
+              {state.connectionStatus === 'connecting' && '🟡'}
+              {state.connectionStatus === 'reconnecting' && '🟠'}
+              {state.connectionStatus === 'disconnected' && '🔴'}
+            </span>
+            <span className="status-text">
+              {state.connectionStatus === 'connected' && 'Connected'}
+              {state.connectionStatus === 'connecting' && 'Connecting...'}
+              {state.connectionStatus === 'reconnecting' && `Reconnecting... (${state.reconnectAttempts}/5)`}
+              {state.connectionStatus === 'disconnected' && 'Disconnected'}
+            </span>
+          </div>
+          <div className="controls-container">
+            <FPSCounter />
+            <button 
+              className="sound-toggle-button"
+              onClick={handleSoundToggle}
+              title={soundEnabled ? 'Sound On' : 'Sound Off'}
+            >
+              {soundEnabled ? '🔊' : '🔇'}
+            </button>
             <button 
               className="menu-button"
               onClick={() => setShowMenu(!showMenu)}
@@ -127,7 +161,7 @@ const GameScreen = () => {
       </div>
 
       {/* Game Board */}
-      <GameBoard gameState={state.gameState} />
+      <GameBoard gameState={state.gameState} playerId={state.playerId} />
 
       {/* Pause Overlay */}
       {state.gameState?.gameStatus === 'paused' && (
@@ -147,6 +181,7 @@ const GameScreen = () => {
           onResume={actions.resumeGame}
           onRestart={actions.requestRestart}
           onQuit={actions.quitGame}
+          onLocalPause={actions.requestLocalPause}
         />
       )}
 
