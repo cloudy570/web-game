@@ -765,25 +765,24 @@ body {
         padding: 20px;
         margin: 10px;
     }
-    
+
     .join-container h1 {
         font-size: 2em;
     }
-    
+
     .game-board {
         top: 110px; /* Adjust for smaller UI on mobile */
         width: 95vw;
-        height: calc(100vh - 130px); /* Adjust height for smaller screens */
+        height: calc(100vh - 130px);
         max-width: none;
         max-height: none;
-        margin-top: 80px; /* Adjust smaller screens */
     }
-    
+
     .player-scores {
         flex-direction: column;
         gap: 10px;
     }
-    
+
     .lobby-controls, .game-over-controls {
         flex-direction: column;
     }
@@ -791,7 +790,7 @@ body {
 
 @media (min-width: 1200px) {
     .game-board {
-        top: 120px; /* Maintain spacing on larger screens */
+        top: 120px;
         width: 900px;
         height: calc(100vh - 140px);
         max-width: 900px;
@@ -801,12 +800,11 @@ body {
 
 @media (min-width: 1600px) {
     .game-board {
-        top: 120px; /* Maintain spacing on larger screens */
+        top: 120px;
         width: 1000px;
         height: calc(100vh - 140px);
         max-width: 1000px;
         max-height: 750px;
-        margin-top: 120px; /* Maintain spacing on larger screens */
     }
 }
 
@@ -930,3 +928,42 @@ body {
     margin-top: 20px;
 }
 
+/* ===== Layout to keep the HUD above the game ===== */
+#root-layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;              /* full screen height */
+}
+
+/* Top bar (scores/timer/menu) sits in normal flow ABOVE the arena */
+#top-board {
+  flex: 0 0 auto;
+  position: sticky;           /* stays at top if page scrolls */
+  top: 0;
+  z-index: 10;
+  background: #111;           /* adjust to your theme */
+  color: #fff;
+  padding: 8px 12px;
+  font-size: clamp(12px, 2vw, 16px);
+}
+
+/* Game viewport uses the remaining height */
+#viewport {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;           /* clips moving entities to viewport */
+  background: #0a0a0a;        /* arena background */
+}
+
+/* The world layer you translate/scale like a camera */
+#arena {
+  position: absolute;
+  inset: 0;
+  will-change: transform;     /* GPU hint for smooth camera */
+}
+
+/* Generic moving entities (snakes, pellets) */
+.entity {
+  position: absolute;
+  will-change: transform;     /* move with translate3d in JS */
+}
