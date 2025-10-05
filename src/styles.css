@@ -33,6 +33,12 @@ body {
     visibility: visible;
 }
 
+/* Game screen specific - disable flex centering to allow absolute positioning */
+.screen.active:has(.game-ui) {
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
 /* Join Screen */
 .join-container {
     background: rgba(255, 255, 255, 0.95);
@@ -291,6 +297,8 @@ body {
     background: rgba(0, 0, 0, 0.8);
     color: white;
     padding: 10px 20px;
+    max-height: 120px; /* Ensure UI doesn't grow too large */
+    overflow: visible;
 }
 
 .top-bar {
@@ -377,10 +385,10 @@ body {
 
 /* Game Board */
 .game-board {
-    position: absolute;
-    top: 120px; /* Start below UI bar (UI height ~100px) */
-    left: 50%;
-    transform: translateX(-50%);
+    position: absolute !important;
+    top: 140px !important; /* Start below UI bar with extra margin */
+    left: 50% !important;
+    transform: translateX(-50%) !important;
     background: #2c3e50;
     border: 3px solid #34495e;
     border-radius: 10px;
@@ -391,9 +399,9 @@ body {
     gap: 1px;
     padding: 5px;
     width: min(80vw, 80vh * 1.33); /* Responsive sizing */
-    height: calc(100vh - 140px); /* Full height minus UI bar and margin */
+    height: calc(100vh - 160px); /* Full height minus UI bar and margin */
     max-width: 1000px;
-    max-height: 750px;
+    max-height: 700px;
 }
 
 .cell {
@@ -771,9 +779,9 @@ body {
     }
 
     .game-board {
-        top: 110px; /* Adjust for smaller UI on mobile */
+        top: 130px !important; /* Adjust for smaller UI on mobile */
         width: 95vw;
-        height: calc(100vh - 130px);
+        height: calc(100vh - 150px) !important;
         max-width: none;
         max-height: none;
     }
@@ -790,21 +798,21 @@ body {
 
 @media (min-width: 1200px) {
     .game-board {
-        top: 120px;
+        top: 140px !important;
         width: 900px;
-        height: calc(100vh - 140px);
+        height: calc(100vh - 160px) !important;
         max-width: 900px;
-        max-height: 675px;
+        max-height: 650px;
     }
 }
 
 @media (min-width: 1600px) {
     .game-board {
-        top: 120px;
+        top: 140px !important;
         width: 1000px;
-        height: calc(100vh - 140px);
+        height: calc(100vh - 160px) !important;
         max-width: 1000px;
-        max-height: 750px;
+        max-height: 700px;
     }
 }
 
@@ -883,7 +891,7 @@ body {
 .fps-counter {
     position: fixed;
     top: 100px;
-    right: 100px;
+    right: 10px;
     background: rgba(0, 0, 0, 0.8);
     padding: 8px 12px;
     border-radius: 5px;
@@ -911,6 +919,119 @@ body {
     animation: pulse 0.5s infinite;
 }
 
+/* Pause Overlay */
+.pause-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    animation: fadeIn 0.3s ease;
+}
+
+.pause-content {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 40px 60px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.pause-content h2 {
+    font-size: 3em;
+    margin-bottom: 20px;
+    background: linear-gradient(45deg, #667eea, #764ba2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.pause-content p {
+    font-size: 1.2em;
+    color: #666;
+}
+
+/* Game Messages */
+.game-messages {
+    position: fixed;
+    top: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 998;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 500px;
+    width: 90%;
+}
+
+.game-message {
+    padding: 15px 25px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    font-size: 1em;
+    font-weight: 500;
+    text-align: center;
+    animation: slideInDown 0.3s ease;
+    border-left: 4px solid;
+}
+
+.message-info {
+    border-left-color: #3498db;
+    color: #2c3e50;
+}
+
+.message-warning {
+    border-left-color: #f39c12;
+    color: #2c3e50;
+}
+
+.message-error {
+    border-left-color: #e74c3c;
+    color: #2c3e50;
+}
+
+.message-success {
+    border-left-color: #2ecc71;
+    color: #2c3e50;
+}
+
+@keyframes slideInDown {
+    from {
+        transform: translateY(-20px);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* Menu Item Secondary (Close Menu button) */
+.menu-item-secondary {
+    background: linear-gradient(45deg, #95a5a6, #7f8c8d) !important;
+    margin-top: 10px;
+}
+
+.menu-item-secondary:hover:not(:disabled) {
+    background: linear-gradient(45deg, #7f8c8d, #6c7a7b) !important;
+}
+
 /* Utility Classes */
 .hidden {
     display: none !important;
@@ -928,42 +1049,3 @@ body {
     margin-top: 20px;
 }
 
-/* ===== Layout to keep the HUD above the game ===== */
-#root-layout {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;              /* full screen height */
-}
-
-/* Top bar (scores/timer/menu) sits in normal flow ABOVE the arena */
-#top-board {
-  flex: 0 0 auto;
-  position: sticky;           /* stays at top if page scrolls */
-  top: 0;
-  z-index: 10;
-  background: #111;           /* adjust to your theme */
-  color: #fff;
-  padding: 8px 12px;
-  font-size: clamp(12px, 2vw, 16px);
-}
-
-/* Game viewport uses the remaining height */
-#viewport {
-  position: relative;
-  flex: 1 1 auto;
-  overflow: hidden;           /* clips moving entities to viewport */
-  background: #0a0a0a;        /* arena background */
-}
-
-/* The world layer you translate/scale like a camera */
-#arena {
-  position: absolute;
-  inset: 0;
-  will-change: transform;     /* GPU hint for smooth camera */
-}
-
-/* Generic moving entities (snakes, pellets) */
-.entity {
-  position: absolute;
-  will-change: transform;     /* move with translate3d in JS */
-}

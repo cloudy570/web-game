@@ -64,7 +64,30 @@ export const GameProvider = ({ children }) => {
 
     socket.on('disconnect', (reason) => {
       console.log('❌ Disconnected from server. Reason:', reason);
-      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Disconnected from server: ${reason}`, type: 'error' } });
+      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Connection lost. Reconnecting...`, type: 'warning' } });
+
+      // Attempt to reconnect if server disconnected us
+      if (reason === 'io server disconnect') {
+        socket.connect();
+      }
+    });
+
+    socket.on('reconnect', (attemptNumber) => {
+      console.log('✅ Reconnected to server after', attemptNumber, 'attempts');
+      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Reconnected to server`, type: 'success' } });
+    });
+
+    socket.on('reconnect_attempt', (attemptNumber) => {
+      console.log('🔄 Reconnection attempt', attemptNumber);
+    });
+
+    socket.on('reconnect_error', (error) => {
+      console.error('❌ Reconnection error:', error);
+    });
+
+    socket.on('reconnect_failed', () => {
+      console.error('❌ Reconnection failed');
+      dispatch({ type: 'ADD_MESSAGE', payload: { text: `Unable to reconnect to server`, type: 'error' } });
     });
 
     socket.on('joinedGame', (data) => {

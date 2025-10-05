@@ -1,21 +1,44 @@
 import React from 'react';
 
 const GameMenu = ({ onClose, onPause, onResume, onRestart, onQuit }) => {
+  const handlePause = () => {
+    onPause();
+    onClose();
+  };
+
+  const handleResume = () => {
+    onResume();
+    onClose();
+  };
+
+  const handleRestart = () => {
+    onRestart();
+    onClose();
+  };
+
+  const handleQuit = () => {
+    onQuit();
+    onClose();
+  };
+
   return (
     <div className="game-menu">
       <div className="menu-content">
         <h3>Game Menu</h3>
-        <button className="menu-item" onClick={onPause}>
+        <button className="menu-item" onClick={handlePause}>
           Pause Game
         </button>
-        <button className="menu-item" onClick={onResume}>
+        <button className="menu-item" onClick={handleResume}>
           Resume Game
         </button>
-        <button className="menu-item" onClick={onRestart}>
-          Request Restart
+        <button className="menu-item" onClick={handleRestart}>
+          Vote to Restart
         </button>
-        <button className="menu-item" onClick={onQuit}>
+        <button className="menu-item" onClick={handleQuit}>
           Quit Game
+        </button>
+        <button className="menu-item menu-item-secondary" onClick={onClose}>
+          Close Menu
         </button>
       </div>
     </div>

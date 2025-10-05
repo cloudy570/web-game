@@ -52,8 +52,14 @@ const GameScreen = () => {
   const gameLoop = (currentTime = performance.now()) => {
     if (state.currentScreen !== 'game') return;
 
+    // Check if game is paused - keep RAF running but don't process frames
+    if (state.gameState?.gameStatus === 'paused') {
+      animationRef.current = requestAnimationFrame(gameLoop);
+      return;
+    }
+
     const deltaTime = currentTime - lastFrameTime.current;
-    
+
     if (deltaTime >= frameInterval) {
       // Trigger re-render by updating a state or calling a callback
       lastFrameTime.current = currentTime - (deltaTime % frameInterval);
@@ -123,9 +129,19 @@ const GameScreen = () => {
       {/* Game Board */}
       <GameBoard gameState={state.gameState} />
 
+      {/* Pause Overlay */}
+      {state.gameState?.gameStatus === 'paused' && (
+        <div className="pause-overlay">
+          <div className="pause-content">
+            <h2>⏸️ GAME PAUSED</h2>
+            <p>Press Space or click ☰ to open menu</p>
+          </div>
+        </div>
+      )}
+
       {/* Game Menu */}
       {showMenu && (
-        <GameMenu 
+        <GameMenu
           onClose={() => setShowMenu(false)}
           onPause={actions.pauseGame}
           onResume={actions.resumeGame}
@@ -134,11 +150,20 @@ const GameScreen = () => {
         />
       )}
 
-      {/* Game Messages - Removed for clean gameplay */}
+      {/* Game Messages - Display player actions */}
+      {state.messages.length > 0 && (
+        <div className="game-messages">
+          {state.messages.slice(-3).map((msg, index) => (
+            <div key={index} className={`game-message message-${msg.type}`}>
+              {msg.text}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Restart Vote Dialog */}
       {state.restartVote && (
-        <RestartVoteDialog 
+        <RestartVoteDialog
           voteData={state.restartVote}
           onVoteYes={actions.requestRestart}
           onVoteNo={actions.cancelRestartVote}
